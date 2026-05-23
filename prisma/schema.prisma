@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  phone     String
+  licenseUrl String
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+}
+
+model Vehicle {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String
+  pricePerDay Int
+  images      String
+  isActive    Boolean  @default(true)
+  bookings    Booking[]
+  blocks      VehicleBlock[]
+  createdAt   DateTime @default(now())
+}
+
+model Booking {
+  id               String        @id @default(cuid())
+  userId           String
+  vehicleId        String
+  startDate        DateTime
+  endDate          DateTime
+  totalAmount      Int
+  status           BookingStatus @default(PENDING)
+  termsAccepted    Boolean
+  stripeSessionId  String?       @unique
+  paymentIntentId  String?
+  paymentStatus    PaymentStatus @default(PENDING)
+  createdAt        DateTime      @default(now())
+
+  user    User    @relation(fields: [userId], references: [id])
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+
+  @@index([vehicleId, startDate, endDate])
+}
+
+model VehicleBlock {
+  id        String   @id @default(cuid())
+  vehicleId String
+  startDate DateTime
+  endDate   DateTime
+  reason    String?
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([vehicleId, startDate, endDate])
+}
